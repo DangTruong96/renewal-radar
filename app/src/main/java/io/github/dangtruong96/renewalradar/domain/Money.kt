@@ -131,6 +131,31 @@ object Money {
         return major.stripTrailingZeros().toPlainString()
     }
 
+    /**
+     * Re-derive the price text when the user switches currency in the
+     * edit form, so the stored amount survives the switch.
+     *
+     * The form keeps one free-text price field next to the currency
+     * picker, and the picker used to change only the currency: the old
+     * digits were then re-parsed under the new currency on save. That
+     * silently rewrote the stored amount by ~100x in both directions —
+     * "12.99" typed for USD 12.99 became JPY 13 on switching to JPY,
+     * and "1500" typed for JPY 1500 became USD 1,500.00 on switching
+     * to USD — the same silent-corruption class as the decimal-comma
+     * bugs, only reached through the picker instead of the keyboard.
+     * Re-parsing the text under the old currency and rendering the
+     * same minor value under the new one keeps the invariant the form
+     * already uses to initialise the field
+     * (`amountText == minorToPlainString(storedMinor, currency)`).
+     * Text that does not parse under the old currency (empty, invalid)
+     * is left untouched, so the save-time error still reports it.
+     */
+    fun rebaseAmountText(text: String, fromCurrency: String, toCurrency: String): String {
+        if (fromCurrency == toCurrency) return text
+        val minor = parseToMinor(text, fromCurrency) ?: return text
+        return minorToPlainString(minor, toCurrency)
+    }
+
     /** Locale-aware display: 1299 USD -> "$12.99", 1500 JPY -> "¥1,500". */
     fun format(amountMinor: Long, currencyCode: String, locale: Locale = Locale.getDefault()): String {
         val currency = try {

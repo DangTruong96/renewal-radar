@@ -120,7 +120,13 @@ fun EditSubscriptionScreen(
                 )
                 CurrencyDropdown(
                     selected = currency,
-                    onSelected = { currency = it },
+                    onSelected = { newCurrency ->
+                        // Re-derive the price text under the new currency
+                        // so switching currency never rewrites the amount
+                        // by ~100x (see Money.rebaseAmountText).
+                        amountText = Money.rebaseAmountText(amountText, currency, newCurrency)
+                        currency = newCurrency
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }

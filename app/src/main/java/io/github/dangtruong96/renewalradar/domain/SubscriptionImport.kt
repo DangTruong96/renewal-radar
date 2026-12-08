@@ -37,10 +37,18 @@ object SubscriptionImport {
         return true
     }
 
-    private fun isRealCurrency(code: String): Boolean = try {
-        Currency.getInstance(code)
-        true
-    } catch (e: IllegalArgumentException) {
-        false
+    private fun isRealCurrency(code: String): Boolean {
+        // XXX is a registered ISO 4217 code, but it means "no currency":
+        // a subscription priced in it has no real money behind it, and
+        // the app cannot render it honestly either (Money.format falls
+        // back to a "?" symbol: "?12.99"). Reject it so a hand-edited
+        // backup cannot smuggle a currency-less entry into the library.
+        if (code == "XXX") return false
+        return try {
+            Currency.getInstance(code)
+            true
+        } catch (e: IllegalArgumentException) {
+            false
+        }
     }
 }

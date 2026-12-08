@@ -3,6 +3,35 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.7] - 2026-12-08
+
+### Fixed
+
+- Switching currency in the edit form silently rewrote the stored
+  amount by ~100x: the price text was left as-is and re-parsed under
+  the new currency on save, so USD 12.99 (1299 minor) became JPY 13
+  on switching to JPY, and JPY 1500 became USD 1,500.00 (150000
+  minor) on switching to USD. The same silent-corruption class as the
+  decimal-comma bugs, only reached through the currency picker instead
+  of the keyboard. The price text is now re-derived when the currency
+  changes (`Money.rebaseAmountText`): the stored minor value is
+  preserved and rendered under the new currency, matching the
+  invariant the form already uses to initialise the field. Text that
+  does not parse (empty, invalid) is left untouched, so the save-time
+  error still reports it.
+- An imported backup with currency "XXX" (ISO 4217 "no currency")
+  passed validation, although the app cannot render it honestly
+  (`Money.format` produces "?12.99"). Import now rejects XXX; real
+  codes outside the editor's list (CHF, SGD, XAU, …) still pass.
+
+### Added
+
+- `Round6CurrencySwitchTest` (9 tests): the currency-switch repro in
+  both directions, decimal-comma/grouped/3-digit rebase shapes,
+  unparseable-text passthrough, a minor-preserving property check over
+  all supported currency pairs, and the XXX rejection with real-code
+  guards. The JVM suite is now 108 tests.
+
 ## [0.1.6] - 2026-11-26
 
 ### Fixed
